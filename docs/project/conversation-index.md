@@ -23,12 +23,22 @@ Não é uma transcrição de conversas.
 
 ## Último checkpoint e próxima sessão
 
-Último checkpoint concluído: [coa-002 — Discovery geography](sessions/coa-002-discovery-geography.md).
-Sessão em curso: [coa-003 — Discovery Execution](sessions/coa-003-discovery-execution.md).
-A arquitetura Phase 4C.2 foi aprovada e a [issue #67](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/67) criada;
-**apenas documentação e issues foram autorizadas, não a implementação**.
-[#47](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/47) continua
-fora do âmbito e Jobicy permanece desativado.
+Sessão em curso: [coa-005 — Product Owner Review & Authorization](sessions/coa-005-product-owner-review.md).
+O checkpoint `coa-004` não possui ainda registo histórico versionado; a sua
+reconstrução permanece **pendente de verificação**. A evidência canónica de P0
+é [PR #95](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/95),
+[PR #96](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/96) e
+[PR #97](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/97).
+
+Em 29 Nov 2026, `main` foi verificada no commit `9f6a231` e a
+[CI run 45170358601](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/actions/runs/45170358601)
+foi bem-sucedida. P0-B está **aprovado**: o loopback SQL local está acessível e
+os testes de integração SQL concluíram 41/41. P0-C está **parcialmente
+observado** para #97 (Auth0 e fluxo Web → API → SQL autenticado, desktop,
+not-found seguro e score/elegibilidade); seed sintético, mobile, isolamento de
+dois owners e estados de erro/retry continuam pendentes. #97 continua Draft.
+Jobicy continua desativado. A [issue #47](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/47)
+está adiada do âmbito atual, não excluída permanentemente do roadmap User Zero.
 
 ## Registos
 
@@ -36,7 +46,9 @@ fora do âmbito e Jobicy permanece desativado.
 | --- | --- | --- | --- |
 | [coa-001](sessions/coa-001-foundation.md) | 19--21 Nov 2026 | histórico | [#45](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/45), [#46](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/46), [ADR-0013](../architecture/adr/0013-multi-source-opportunity-discovery.md) |
 | [coa-002](sessions/coa-002-discovery-geography.md) | 21--22 Nov 2026 | checkpoint | [#62](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/62), [#63](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/63), [PR #64](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/64), [ADR-0014](../architecture/adr/0014-discovery-geographic-semantics.md) |
-| [coa-003](sessions/coa-003-discovery-execution.md) | 22 Nov 2026-- | em curso; arquitetura aprovada, implementação bloqueada | [#67](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/67), [#62](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/62), [ADR-0013](../architecture/adr/0013-multi-source-opportunity-discovery.md), [ADR-0014](../architecture/adr/0014-discovery-geographic-semantics.md) |
+| [coa-003](sessions/coa-003-discovery-execution.md) | 22 Nov 2026-- | histórico; Phase 4C.2 aprovada apenas para design/documentação e issues, sem autorização de implementação | [#67](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/67), [#62](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/62), [ADR-0013](../architecture/adr/0013-multi-source-opportunity-discovery.md), [ADR-0014](../architecture/adr/0014-discovery-geographic-semantics.md) |
+| coa-004 | 23 Nov 2026 | reconstrução pendente de verificação; não existe registo histórico versionado | [PR #91](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/91), [PR #95](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/95), [PR #96](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/96), [PR #97](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/97) |
+| [coa-005](sessions/coa-005-product-owner-review.md) | 29 Nov 2026-- | em curso; P0-A/P0-B/P0-D aceites; P0-C parcialmente observado | [#90](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/issues/90), [PR #97](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/pull/97), [CI 45170358601](https://github.com/Silveira-Smart-Systems/CareerOpportunityAgent/actions/runs/45170358601) |
 
 ## Como retomar
 
@@ -47,7 +59,8 @@ fora do âmbito e Jobicy permanece desativado.
 
 ## Handoff para nova conversa
 
-Copiar para uma nova conversa: "Começar por
-`docs/project/conversation-index.md` e pelo último checkpoint `coa-002` e pela sessão em curso `coa-003`; consultar as
-issues, PRs e ADRs canónicos ligados e confirmar o estado atual no GitHub antes de
-propor trabalho. Não assumir acesso ao histórico integral desta conversa."
+Copiar para uma nova conversa: "Retomar por `docs/project/conversation-index.md`
+e `docs/project/sessions/coa-005-product-owner-review.md`. P0-B está aprovado;
+completar somente os cenários P0-C ainda pendentes mediante autorização, manter
+PR #97 Draft e não alterar PR #76 até #98 ser merged. Consultar o estado atual no
+GitHub antes de propor trabalho. Não assumir acesso ao histórico integral desta conversa."
