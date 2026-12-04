@@ -1,6 +1,6 @@
 # COA-004 F1 authenticated acceptance runbook
 
-Status: preparation only. It does not provide authenticated acceptance evidence.  
+Status: preparation only. It does not provide authenticated acceptance evidence.
 Related: #49, Draft PR #97, P0 contract `docs/project/coa-004-p0-execution-contracts.md`.
 
 ## Scope and safety boundary

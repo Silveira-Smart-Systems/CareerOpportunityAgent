@@ -5,12 +5,14 @@ using Microsoft.Extensions.Options;
 using COA.Web.Api;
 using COA.Web.Authentication;
 using COA.Web.Components;
+using IgniteUI.Blazor.Controls;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddIgniteUIBlazor();
 builder.Services.AddAuthorization();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ITicketStore, InMemoryTicketStore>();

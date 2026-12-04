@@ -1,6 +1,7 @@
 @page "/opportunities/{Id:guid}"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@layout COA.Web.Components.Layout.CobaltWorkspace
 @using COA.Web.Api
 @using COA.Web.Components
 @inject CoaApiClient Api
@@ -40,8 +41,7 @@
     {
         <header class="detail-header">
             <div>
-                <p class="eyebrow">Imported opportunity</p>
-                <h1>@item.Opportunity.Title</h1>
+                   <h1>@item.Opportunity.Title</h1>
                 @if (item.Opportunity.IsSynthetic)
                 {
                     <p class="synthetic-label">Synthetic demo</p>
@@ -68,7 +68,7 @@
 
         <section aria-labelledby="evidence-heading">
             <h2 id="evidence-heading">Evidence by criterion</h2>
-            <p>Unknown is not a negative result: it means the available assessment does not prove the criterion.</p>
+            <p>Unknown means the available evidence is insufficient to confirm the criterion.</p>
             <ul class="criteria-list">
                 @foreach (var criterion in item.Assessment.Criteria)
                 {
