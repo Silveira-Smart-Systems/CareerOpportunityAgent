@@ -1,0 +1,97 @@
+@page "/preview/opportunities-a2"
+@rendermode InteractiveServer
+
+<PageTitle>Opportunities preview · COA</PageTitle>
+
+<main class="a2-preview" aria-labelledby="preview-heading">
+    <aside class="a2-sidebar" aria-label="Preview navigation">
+        <a class="a2-brand" href="/preview/opportunities-a2">COA</a>
+        <p>Career Opportunity Agent</p>
+        <nav>
+            <a href="#overview">Overview</a>
+            <a class="active" aria-current="page" href="/preview/opportunities-a2">Opportunities</a>
+            <a href="#profile">Profile &amp; preferences</a>
+            <a href="#sources">Sources &amp; status</a>
+        </nav>
+        <small>DESIGN EXPLORATION</small>
+    </aside>
+
+    <section class="a2-content">
+        <header>
+            <h1 id="preview-heading"><span class="desktop-title">Explore opportunities</span><span class="mobile-title">Opportunities</span></h1>
+            <p class="a2-notice">SAMPLE DATA ONLY · No provider is connected or authorised</p>
+        </header>
+
+        <section class="a2-filters" aria-label="Opportunity filters">
+            <label class="search-label" for="preview-search">Search roles</label>
+            <input id="preview-search" @bind="search" @bind:event="oninput" placeholder="Search roles" />
+            <select aria-label="Work mode" @bind="workMode"><option>Any</option><option>Remote</option><option>Hybrid</option></select>
+            <select aria-label="Seniority" @bind="seniority"><option>Any</option><option>Lead</option><option>Architect</option><option>Senior</option></select>
+            <select aria-label="Rate" @bind="rate"><option>Any</option><option>Rate not specified</option><option>Duration unknown</option><option>€550/day</option></select>
+            <button class="filters-button" type="button" @onclick="ToggleFilters" aria-expanded="@filtersExpanded">Filters</button>
+        </section>
+
+        <section class="mobile-filter-options" hidden="@(!filtersExpanded)" aria-label="More filters">
+            <label>Work mode <select @bind="workMode"><option>Any</option><option>Remote</option><option>Hybrid</option></select></label>
+            <label>Seniority <select @bind="seniority"><option>Any</option><option>Lead</option><option>Architect</option><option>Senior</option></select></label>
+            <label>Rate <select @bind="rate"><option>Any</option><option>Rate not specified</option><option>Duration unknown</option><option>€550/day</option></select></label>
+        </section>
+
+        <section class="a2-results" aria-live="polite" aria-labelledby="opportunities-heading">
+            <h2 id="opportunities-heading">Illustrative opportunities</h2>
+            @if (FilteredOpportunities.Count == 0)
+            {
+                <div class="a2-empty"><h3>No illustrative opportunities match these filters.</h3><p>Try removing a filter or searching for .NET, Azure, architecture, or APIs.</p><button type="button" @onclick="ResetFilters">Clear filters</button></div>
+            }
+            else
+            {
+                @foreach (var opportunity in FilteredOpportunities)
+                {
+                    <article class="a2-card">
+                        <h3>@opportunity.Title</h3>
+                        <p>@opportunity.Organisation · @opportunity.WorkMode · @opportunity.Rate</p>
+                        <p class="skills">@opportunity.Skills</p>
+                        <button type="button" @onclick="() => selectedOpportunity = opportunity">Explain match <span aria-hidden="true">→</span></button>
+                    </article>
+                }
+            }
+        </section>
+
+        <section class="a2-transparency"><strong>Match explanations distinguish CV evidence, job requirements and AI inference.</strong><span>No real job listings or live match scores are displayed.</span></section>
+        <section class="a2-provenance">EXPLORATION ONLY <span>•</span> Illustrative matches <span>•</span> No connected providers</section>
+    </section>
+
+    <nav class="a2-mobile-nav" aria-label="Preview navigation"><a class="active" aria-current="page" href="/preview/opportunities-a2">Opportunities</a><a href="#overview">Overview</a><a href="#profile">Profile</a></nav>
+</main>
+
+@if (selectedOpportunity is not null)
+{
+    <div class="a2-dialog-backdrop" @onclick="CloseExplanation">
+        <section class="a2-dialog" role="dialog" aria-modal="true" aria-labelledby="explanation-heading" @onclick:stopPropagation="true">
+            <button class="close" type="button" @onclick="CloseExplanation" aria-label="Close match explanation">×</button>
+            <p class="eyebrow">EXPLAINABLE MATCHING · ILLUSTRATIVE</p>
+            <h2 id="explanation-heading">Why @selectedOpportunity.Title matches</h2>
+            <p>@selectedOpportunity.Explanation</p>
+            <p class="dialog-note">This preview separates sample profile evidence, stated requirements and unverified inference. It has no live score or provider connection.</p>
+        </section>
+    </div>
+}
+
+@code {
+    private string search = string.Empty;
+    private string workMode = "Any";
+    private string seniority = "Any";
+    private string rate = "Any";
+    private bool filtersExpanded;
+    private PreviewOpportunity? selectedOpportunity;
+
+    private IReadOnlyList<PreviewOpportunity> FilteredOpportunities => OpportunityPreviewData.Filter(search, workMode, seniority, rate);
+
+    private void ToggleFilters() => filtersExpanded = !filtersExpanded;
+    private void CloseExplanation() => selectedOpportunity = null;
+    private void ResetFilters()
+    {
+        search = string.Empty;
+        workMode = seniority = rate = "Any";
+    }
+}
