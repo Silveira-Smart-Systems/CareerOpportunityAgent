@@ -143,9 +143,9 @@
                 </div>
             </div>
 
-            <button type="submit" disabled="@isImporting">
+            <IgbButton Class="coa-lite-button coa-form-submit" DisplayType="ButtonBaseType.Submit" Disabled="@isImporting">
                 @(isImporting ? "Importing…" : "Import opportunity")
-            </button>
+            </IgbButton>
         </EditForm>
 
         @if (successMessage is not null)
