@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../COA.Application/COA.Application.csproj" />
+    <PackageReference Include="IgniteUI.Blazor.Lite" Version="1.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.0" />
   </ItemGroup>
 </Project>

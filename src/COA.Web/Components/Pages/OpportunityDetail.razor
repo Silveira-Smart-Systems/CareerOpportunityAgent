@@ -1,8 +1,86 @@
 @page "/opportunities/{Id:guid}"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@layout COA.Web.Components.Layout.CobaltWorkspace
 @using COA.Web.Api
 @inject CoaApiClient Api
+
 <PageTitle>Opportunity</PageTitle>
-@if (loading) { <p role="status">Loading opportunity…</p> } else if (error is not null) { <p role="alert">@error</p><button @onclick="LoadAsync">Retry</button> } else if (item is null) { <p role="alert">Opportunity not found.</p> } else { <h1>@item.Opportunity.Title</h1>@if(item.Opportunity.IsSynthetic){<p><strong>Synthetic demo</strong></p>}<p>@item.Opportunity.Description</p><p>Score: @item.Assessment.Score% — @(item.Assessment.Eligible?"Eligible":"Not eligible")</p><ul>@foreach(var criterion in item.Assessment.Criteria){<li>@criterion.Code: @criterion.Evidence</li>}</ul><a href="/opportunities">Back to opportunities</a> }
-@code { [Parameter] public Guid Id {get;set;} private ScoredOpportunity? item; private bool loading=true; private string? error; protected override Task OnParametersSetAsync()=>LoadAsync(); private async Task LoadAsync(){loading=true;item=null;error=null;try{item=await Api.GetOpportunityAsync(Id);}catch{error="The opportunity could not be loaded.";}finally{loading=false;}} }
+
+<main class="opportunity-detail">
+    <a class="back-link" href="/opportunities">← Back to opportunities</a>
+
+    @if (loading)
+    {
+        <p role="status">Loading opportunity…</p>
+    }
+    else if (error is not null)
+    {
+        <p role="alert">@error</p>
+        <button type="button" @onclick="LoadAsync">Retry</button>
+    }
+    else if (item is null)
+    {
+        <p role="alert">Opportunity not found.</p>
+    }
+    else
+    {
+        <header>
+            <h1>@item.Opportunity.Title</h1>
+            @if (item.Opportunity.IsSynthetic)
+            {
+                <p class="synthetic-label">Synthetic demo</p>
+            }
+        </header>
+
+        <section class="detail-panel" aria-labelledby="description-heading">
+            <h2 id="description-heading">Opportunity description</h2>
+            <p class="description">@item.Opportunity.Description</p>
+        </section>
+
+        <section class="detail-panel" aria-labelledby="match-heading">
+            <h2 id="match-heading">Match evidence</h2>
+            <p class="assessment">
+                <strong>@item.Assessment.Score.ToString("0.##")%</strong>
+                <span class="@(item.Assessment.Eligible ? "eligible" : "ineligible")">
+                    @(item.Assessment.Eligible ? "Eligible" : "Not eligible")
+                </span>
+            </p>
+            <ul>
+                @foreach (var criterion in item.Assessment.Criteria)
+                {
+                    <li><strong>@criterion.Code</strong>: @criterion.Evidence</li>
+                }
+            </ul>
+        </section>
+    }
+</main>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private ScoredOpportunity? item;
+    private bool loading = true;
+    private string? error;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        item = null;
+        error = null;
+
+        try
+        {
+            item = await Api.GetOpportunityAsync(Id);
+        }
+        catch
+        {
+            error = "The opportunity could not be loaded.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}
