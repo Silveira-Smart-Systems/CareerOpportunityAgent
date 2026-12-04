@@ -1,6 +1,8 @@
 @page "/opportunities"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@layout COA.Web.Components.Layout.CobaltWorkspace
+@using IgniteUI.Blazor.Controls
 @using System.ComponentModel.DataAnnotations
 @using COA.Web.Api
 @inject CoaApiClient CoaApiClient
@@ -10,12 +12,100 @@
 <main class="opportunities-page">
     <header class="page-header">
         <div>
-            <h1>Opportunities</h1>
+            <h1>Explore opportunities</h1>
             <p>Import an opportunity and review its evidence-backed match.</p>
         </div>
-        <a href="/dashboard">Back to dashboard</a>
+        <a class="coa-primary-action" href="#import-heading">Import opportunity</a>
     </header>
 
+    <section aria-labelledby="imported-heading">
+        <div class="section-heading">
+            <h2 id="imported-heading">Imported opportunities</h2>
+            <button type="button" @onclick="LoadOpportunitiesAsync" disabled="@isLoading">Refresh</button>
+        </div>
+
+        <div class="opportunity-filters" role="group" aria-label="Opportunity filters">
+            <label>
+                Search titles
+                <input type="search" placeholder="Search opportunities" @bind="search" @bind:event="oninput" />
+            </label>
+            <label>
+                Eligibility
+                <select @bind="eligibility">
+                    <option value="@EligibilityFilter.All">All opportunities</option>
+                    <option value="@EligibilityFilter.Eligible">Eligible</option>
+                    <option value="@EligibilityFilter.Ineligible">Not eligible</option>
+                </select>
+            </label>
+        </div>
+
+        @if (loadErrorMessage is not null)
+        {
+            <p class="status-message error" role="alert">@loadErrorMessage</p>
+        }
+
+        @if (isLoading)
+        {
+            <p role="status">Loading opportunities…</p>
+        }
+        else if (opportunities.Count == 0 && loadErrorMessage is null)
+        {
+            <p class="empty-state">No opportunities have been imported yet.</p>
+        }
+        else if (opportunities.Count > 0)
+        {
+            var visible = VisibleOpportunities;
+            @if (visible.Count == 0)
+            {
+                <p class="empty-state" role="status">No opportunities match these filters.</p>
+            }
+            else
+            {
+                <div class="opportunity-list">
+                    @foreach (var item in visible)
+                    {
+                        <article class="opportunity-card">
+                            <div class="opportunity-summary">
+                                <div>
+                                    <h3><a href="@($"/opportunities/{item.Opportunity.Id}")">@item.Opportunity.Title</a></h3>
+                                    @if (item.Opportunity.IsSynthetic) { <p><strong>Synthetic demo</strong></p> }
+                                    <p class="imported-at">Imported @item.Opportunity.ImportedAtUtc.ToLocalTime().ToString("g")</p>
+                                </div>
+                                <a href="@item.Opportunity.OriginalUrl" target="_blank" rel="noopener noreferrer">Open opportunity</a>
+                            </div>
+                            <div class="assessment">
+                                <span class="score">@item.Assessment.Score.ToString("0.##")%</span>
+                                <span class="eligibility @(item.Assessment.Eligible ? "eligible" : "ineligible")">
+                                    @(item.Assessment.Eligible ? "Eligible" : "Not eligible")
+                                </span>
+                            </div>
+                            <details>
+                                <summary>Explain match (@item.Assessment.Criteria.Count)</summary>
+                                <ul class="criteria-list">
+                                    @foreach (var criterion in item.Assessment.Criteria)
+                                    {
+                                        <li>
+                                            <strong>@criterion.Code</strong>: @FormatEvidence(criterion.Evidence)
+                                            <span>(@criterion.Weight%)</span>
+                                            @if (criterion.IsHardConstraint)
+                                            {
+                                                <span class="hard-constraint">Required</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                            <div class="card-actions">
+                                <IgbButton Class="coa-lite-button" Href="@($"/opportunities/{item.Opportunity.Id}")">
+                                    View details
+                                </IgbButton>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        }
+    </section>
     <section class="import-panel" aria-labelledby="import-heading">
         <h2 id="import-heading">Import opportunity</h2>
         <EditForm Model="form" OnValidSubmit="ImportAsync">
@@ -44,71 +134,15 @@
                 @(isImporting ? "Importing…" : "Import opportunity")
             </button>
         </EditForm>
-    </section>
 
-    @if (!string.IsNullOrWhiteSpace(successMessage))
-    {
-        <p class="status-message success" role="status">@successMessage</p>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(errorMessage))
-    {
-        <p class="status-message error" role="alert">@errorMessage</p>
-    }
-
-    <section aria-labelledby="imported-heading">
-        <div class="section-heading">
-            <h2 id="imported-heading">Imported opportunities</h2>
-            <button type="button" @onclick="LoadOpportunitiesAsync" disabled="@isLoading">Refresh</button>
-        </div>
-
-        @if (isLoading)
+        @if (successMessage is not null)
         {
-            <p role="status">Loading opportunities…</p>
+            <p class="status-message success" role="status">@successMessage</p>
         }
-        else if (opportunities.Count == 0)
+
+        @if (importErrorMessage is not null)
         {
-            <p>No opportunities have been imported yet.</p>
-        }
-        else
-        {
-            <div class="opportunity-list">
-                @foreach (var item in opportunities)
-                {
-                    <article class="opportunity-card">
-                        <div class="opportunity-summary">
-                            <div>
-                                <h3><a href="@($"/opportunities/{item.Opportunity.Id}")">@item.Opportunity.Title</a></h3>
-                                @if (item.Opportunity.IsSynthetic) { <p><strong>Synthetic demo</strong></p> }
-                                <p class="imported-at">Imported @item.Opportunity.ImportedAtUtc.ToLocalTime().ToString("g")</p>
-                            </div>
-                            <a href="@item.Opportunity.OriginalUrl" target="_blank" rel="noopener noreferrer">Open opportunity</a>
-                        </div>
-                        <div class="assessment">
-                            <span class="score">@item.Assessment.Score.ToString("0.##")%</span>
-                            <span class="eligibility @(item.Assessment.Eligible ? "eligible" : "ineligible")">
-                                @(item.Assessment.Eligible ? "Eligible" : "Not eligible")
-                            </span>
-                        </div>
-                        <details>
-                            <summary>Match reasons (@item.Assessment.Criteria.Count)</summary>
-                            <ul class="criteria-list">
-                                @foreach (var criterion in item.Assessment.Criteria)
-                                {
-                                    <li>
-                                        <strong>@criterion.Code</strong>: @FormatEvidence(criterion.Evidence)
-                                        <span>(@criterion.Weight%)</span>
-                                        @if (criterion.IsHardConstraint)
-                                        {
-                                            <span class="hard-constraint">Required</span>
-                                        }
-                                    </li>
-                                }
-                            </ul>
-                        </details>
-                    </article>
-                }
-            </div>
+            <p class="status-message error" role="alert">@importErrorMessage</p>
         }
     </section>
 </main>
@@ -116,17 +150,26 @@
 @code {
     private OpportunityForm form = new();
     private IReadOnlyList<ScoredOpportunity> opportunities = [];
+    private string search = string.Empty;
+    private EligibilityFilter eligibility;
     private bool isImporting;
     private bool isLoading = true;
-    private string? errorMessage;
+    private string? loadErrorMessage;
+    private string? importErrorMessage;
     private string? successMessage;
+
+    private IReadOnlyList<ScoredOpportunity> VisibleOpportunities => opportunities
+        .Where(item => item.Opportunity.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Where(item => eligibility == EligibilityFilter.All ||
+            item.Assessment.Eligible == (eligibility == EligibilityFilter.Eligible))
+        .ToArray();
 
     protected override Task OnInitializedAsync() => LoadOpportunitiesAsync();
 
     private async Task ImportAsync()
     {
         isImporting = true;
-        errorMessage = null;
+        importErrorMessage = null;
         successMessage = null;
 
         try
@@ -139,7 +182,7 @@
         }
         catch (Exception exception)
         {
-            errorMessage = GetErrorMessage(exception);
+            importErrorMessage = GetErrorMessage(exception);
         }
         finally
         {
@@ -150,7 +193,7 @@
     private async Task LoadOpportunitiesAsync()
     {
         isLoading = true;
-        errorMessage = null;
+        loadErrorMessage = null;
 
         try
         {
@@ -158,7 +201,7 @@
         }
         catch (Exception exception)
         {
-            errorMessage = GetErrorMessage(exception);
+            loadErrorMessage = GetErrorMessage(exception);
         }
         finally
         {
@@ -181,6 +224,13 @@
         COA.Domain.Matching.EvidenceState.Missing => "Missing",
         _ => "Not proven"
     };
+
+    private enum EligibilityFilter
+    {
+        All,
+        Eligible,
+        Ineligible
+    }
 
     private sealed class OpportunityForm
     {

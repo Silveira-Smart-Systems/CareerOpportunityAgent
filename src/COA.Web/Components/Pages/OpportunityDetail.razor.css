@@ -1,0 +1,82 @@
+.opportunity-detail {
+    display: grid;
+    gap: var(--coa-space-3);
+    overflow-wrap: anywhere;
+}
+
+.back-link {
+    color: var(--coa-accent);
+    justify-self: start;
+}
+
+header h1 {
+    font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+    letter-spacing: -0.035em;
+    margin: 0;
+}
+
+.synthetic-label {
+    color: var(--coa-muted);
+    margin-bottom: 0;
+}
+
+.detail-panel {
+    background: var(--coa-surface);
+    border: 1px solid var(--coa-border);
+    border-radius: var(--coa-radius-panel);
+    padding: var(--coa-space-3);
+}
+
+.detail-panel h2 {
+    margin-top: 0;
+}
+
+.description {
+    margin-bottom: 0;
+    white-space: pre-wrap;
+}
+
+.assessment {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--coa-space-2);
+}
+
+.assessment strong {
+    color: var(--coa-accent);
+    font-size: 1.35rem;
+}
+
+.eligible,
+.ineligible {
+    border-radius: 1rem;
+    padding: 0.25rem 0.65rem;
+}
+
+.eligible {
+    background: var(--coa-success-bg);
+    color: var(--coa-success-text);
+}
+
+.ineligible {
+    background: var(--coa-error-bg);
+    color: var(--coa-error-text);
+}
+
+button {
+    background: var(--coa-accent-soft);
+    border: 0;
+    border-radius: var(--coa-radius-control);
+    color: var(--coa-accent);
+    cursor: pointer;
+    font: inherit;
+    justify-self: start;
+    padding: 0.65rem 0.9rem;
+}
+
+@media (max-width: 480px) {
+    .detail-panel {
+        padding: var(--coa-space-2);
+    }
+}

@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<div class="coa-workspace" data-theme="cobalt">
+    <aside class="coa-sidebar">
+        <a class="coa-brand" href="/dashboard">COA</a>
+        <p>Career Opportunity Agent</p>
+        <nav aria-label="Workspace">
+            <NavLink href="/dashboard" Match="NavLinkMatch.All">Overview</NavLink>
+            <NavLink href="/opportunities">Opportunities</NavLink>
+            <NavLink href="/profile" Match="NavLinkMatch.All">Career profile</NavLink>
+            <NavLink href="/search-profiles" Match="NavLinkMatch.All">Search preferences</NavLink>
+        </nav>
+    </aside>
+    <div class="coa-content">
+        @Body
+    </div>
+</div>
