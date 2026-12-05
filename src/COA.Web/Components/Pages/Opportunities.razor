@@ -21,7 +21,7 @@
     <section aria-labelledby="imported-heading">
         <div class="section-heading">
             <h2 id="imported-heading">Imported opportunities</h2>
-            <button type="button" @onclick="LoadOpportunitiesAsync" disabled="@isLoading">Refresh</button>
+            <button type="button" @onclick="LoadOpportunitiesAsync" disabled="@(isLoading || listFailure is { CanRetry: false })">Refresh</button>
         </div>
 
         <div class="opportunity-filters" role="group" aria-label="Opportunity filters">
@@ -39,20 +39,31 @@
             </label>
         </div>
 
-        @if (loadErrorMessage is not null)
+        @if (listFailure is not null)
         {
-            <p class="status-message error" role="alert">@loadErrorMessage</p>
+            <div class="status-message error" role="alert">
+                <strong>@listFailure.Heading</strong>
+                <p>@listFailure.Message</p>
+                @if (listFailure.RequiresSignIn)
+                {
+                    <a href="/login">Sign in again</a>
+                }
+                else if (listFailure.CanRetry)
+                {
+                    <button type="button" @onclick="LoadOpportunitiesAsync">Retry</button>
+                }
+            </div>
         }
 
         @if (isLoading)
         {
             <p role="status">Loading opportunities…</p>
         }
-        else if (opportunities.Count == 0 && loadErrorMessage is null)
+        else if (opportunities.Count == 0 && listFailure is null)
         {
             <p class="empty-state">No opportunities have been imported yet.</p>
         }
-        else if (opportunities.Count > 0)
+        else if (listFailure is null && opportunities.Count > 0)
         {
             var visible = VisibleOpportunities;
             @if (visible.Count == 0)
@@ -74,9 +85,9 @@
                                 <a href="@item.Opportunity.OriginalUrl" target="_blank" rel="noopener noreferrer">Open opportunity</a>
                             </div>
                             <div class="assessment">
-                                <span class="score">@item.Assessment.Score.ToString("0.##")%</span>
+                                <span class="score">Match score @item.Assessment.Score.ToString("0.##")%</span>
                                 <span class="eligibility @(item.Assessment.Eligible ? "eligible" : "ineligible")">
-                                    @(item.Assessment.Eligible ? "Eligible" : "Not eligible")
+                                    @OpportunityPresentation.EligibilityLabel(item.Assessment.Eligible)
                                 </span>
                             </div>
                             <details>
@@ -84,8 +95,10 @@
                                 <ul class="criteria-list">
                                     @foreach (var criterion in item.Assessment.Criteria)
                                     {
+                                        var evidence = OpportunityPresentation.Describe(criterion.Evidence);
                                         <li>
-                                            <strong>@criterion.Code</strong>: @FormatEvidence(criterion.Evidence)
+                                            <strong>@criterion.Code</strong>: @evidence.Label
+                                            <span>@evidence.Description</span>
                                             <span>(@criterion.Weight%)</span>
                                             @if (criterion.IsHardConstraint)
                                             {
@@ -140,9 +153,16 @@
             <p class="status-message success" role="status">@successMessage</p>
         }
 
-        @if (importErrorMessage is not null)
+        @if (importFailure is not null)
         {
-            <p class="status-message error" role="alert">@importErrorMessage</p>
+            <div class="status-message error" role="alert">
+                <strong>@importFailure.Heading</strong>
+                <p>@importFailure.Message</p>
+                @if (importFailure.RequiresSignIn)
+                {
+                    <a href="/login">Sign in again</a>
+                }
+            </div>
         }
     </section>
 </main>
@@ -154,8 +174,8 @@
     private EligibilityFilter eligibility;
     private bool isImporting;
     private bool isLoading = true;
-    private string? loadErrorMessage;
-    private string? importErrorMessage;
+    private RequestFailurePresentation? listFailure;
+    private RequestFailurePresentation? importFailure;
     private string? successMessage;
 
     private IReadOnlyList<ScoredOpportunity> VisibleOpportunities => opportunities
@@ -169,7 +189,7 @@
     private async Task ImportAsync()
     {
         isImporting = true;
-        importErrorMessage = null;
+        importFailure = null;
         successMessage = null;
 
         try
@@ -182,7 +202,7 @@
         }
         catch (Exception exception)
         {
-            importErrorMessage = GetErrorMessage(exception);
+            importFailure = OpportunityPresentation.DescribeRequestFailure(exception);
         }
         finally
         {
@@ -193,7 +213,7 @@
     private async Task LoadOpportunitiesAsync()
     {
         isLoading = true;
-        loadErrorMessage = null;
+        listFailure = null;
 
         try
         {
@@ -201,29 +221,13 @@
         }
         catch (Exception exception)
         {
-            loadErrorMessage = GetErrorMessage(exception);
+            listFailure = OpportunityPresentation.DescribeRequestFailure(exception);
         }
         finally
         {
             isLoading = false;
         }
     }
-
-    private static string GetErrorMessage(Exception exception) => exception switch
-    {
-        CoaApiAuthenticationException => "Your session needs a new sign-in before it can access the COA API.",
-        CoaApiAuthorizationException => "You are not authorized to access opportunities.",
-        CoaApiConflictException => "This opportunity has already been imported.",
-        CoaApiRequestException requestException => $"The COA API could not complete the request (HTTP {(int)requestException.StatusCode}).",
-        _ => "The opportunity request could not be completed. Please try again."
-    };
-
-    private static string FormatEvidence(COA.Domain.Matching.EvidenceState evidence) => evidence switch
-    {
-        COA.Domain.Matching.EvidenceState.Matched => "Matched",
-        COA.Domain.Matching.EvidenceState.Missing => "Missing",
-        _ => "Not proven"
-    };
 
     private enum EligibilityFilter
     {

@@ -3,64 +3,106 @@
 @rendermode InteractiveServer
 @layout COA.Web.Components.Layout.CobaltWorkspace
 @using COA.Web.Api
+@using COA.Web.Components
 @inject CoaApiClient Api
 
 <PageTitle>Opportunity</PageTitle>
 
-<main class="opportunity-detail">
-    <a class="back-link" href="/opportunities">← Back to opportunities</a>
-
+<main class="opportunity-detail" aria-busy="@loading">
     @if (loading)
     {
-        <p role="status">Loading opportunity…</p>
+        <p class="loading-state" role="status">Loading opportunity…</p>
     }
-    else if (error is not null)
+    else if (failure is not null)
     {
-        <p role="alert">@error</p>
-        <button type="button" @onclick="LoadAsync">Retry</button>
+        <section class="message-state error-state" role="alert" aria-labelledby="load-error-heading">
+            <h1 id="load-error-heading">@failure.Heading</h1>
+            <p>@failure.Message</p>
+            @if (failure.RequiresSignIn)
+            {
+                <p><a href="/login">Sign in again</a></p>
+            }
+            else if (failure.CanRetry)
+            {
+                <button type="button" @onclick="LoadAsync">Retry</button>
+            }
+            <p><a href="/opportunities">Back to opportunities</a></p>
+        </section>
     }
     else if (item is null)
     {
-        <p role="alert">Opportunity not found.</p>
+        <section class="message-state" aria-labelledby="not-found-heading">
+            <h1 id="not-found-heading">@OpportunityPresentation.DescribeNotFound().Heading</h1>
+            <p>@OpportunityPresentation.DescribeNotFound().Message</p>
+            <a href="/opportunities">Back to opportunities</a>
+        </section>
     }
     else
     {
-        <header>
-            <h1>@item.Opportunity.Title</h1>
-            @if (item.Opportunity.IsSynthetic)
-            {
-                <p class="synthetic-label">Synthetic demo</p>
-            }
+        <header class="detail-header">
+            <div>
+                   <h1>@item.Opportunity.Title</h1>
+                @if (item.Opportunity.IsSynthetic)
+                {
+                    <p class="synthetic-label">Synthetic demo</p>
+                }
+            </div>
+            <a class="external-link" href="@item.Opportunity.OriginalUrl" target="_blank" rel="noopener noreferrer">Open original opportunity <span class="visually-hidden">(opens in a new tab)</span></a>
         </header>
 
-        <section class="detail-panel" aria-labelledby="description-heading">
-            <h2 id="description-heading">Opportunity description</h2>
-            <p class="description">@item.Opportunity.Description</p>
+        <section class="assessment-summary" aria-labelledby="assessment-heading">
+            <h2 id="assessment-heading">Match assessment</h2>
+            <div class="assessment-values">
+                <div>
+                    <span class="assessment-label">Match score</span>
+                    <strong class="score">@item.Assessment.Score.ToString("0.##")%</strong>
+                    <p>Score reflects evidence-backed matches. It does not determine eligibility on its own.</p>
+                </div>
+                <div>
+                    <span class="assessment-label">Required criteria</span>
+                    <strong class="eligibility @(item.Assessment.Eligible ? "eligible" : "ineligible")">@OpportunityPresentation.EligibilityLabel(item.Assessment.Eligible)</strong>
+                    <p>@OpportunityPresentation.EligibilityDescription(item.Assessment.Eligible)</p>
+                </div>
+            </div>
         </section>
 
-        <section class="detail-panel" aria-labelledby="match-heading">
-            <h2 id="match-heading">Match evidence</h2>
-            <p class="assessment">
-                <strong>@item.Assessment.Score.ToString("0.##")%</strong>
-                <span class="@(item.Assessment.Eligible ? "eligible" : "ineligible")">
-                    @(item.Assessment.Eligible ? "Eligible" : "Not eligible")
-                </span>
-            </p>
-            <ul>
+        <section aria-labelledby="evidence-heading">
+            <h2 id="evidence-heading">Evidence by criterion</h2>
+            <p>Unknown means the available evidence is insufficient to confirm the criterion.</p>
+            <ul class="criteria-list">
                 @foreach (var criterion in item.Assessment.Criteria)
                 {
-                    <li><strong>@criterion.Code</strong>: @criterion.Evidence</li>
+                    var evidence = OpportunityPresentation.Describe(criterion.Evidence);
+                    <li>
+                        <div>
+                            <strong>@criterion.Code</strong>
+                            @if (criterion.IsHardConstraint)
+                            {
+                                <span class="hard-constraint">Required</span>
+                            }
+                        </div>
+                        <span class="criterion-state @evidence.CssClass">@evidence.Label</span>
+                        <span class="criterion-description">@evidence.Description Weight: @criterion.Weight%.</span>
+                    </li>
                 }
             </ul>
         </section>
+
+        <section class="opportunity-description" aria-labelledby="description-heading">
+            <h2 id="description-heading">Description</h2>
+            <p>@item.Opportunity.Description</p>
+        </section>
+
+        <p><a href="/opportunities">Back to opportunities</a></p>
     }
 </main>
 
 @code {
     [Parameter] public Guid Id { get; set; }
+
     private ScoredOpportunity? item;
     private bool loading = true;
-    private string? error;
+    private RequestFailurePresentation? failure;
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
@@ -68,15 +110,15 @@
     {
         loading = true;
         item = null;
-        error = null;
+        failure = null;
 
         try
         {
             item = await Api.GetOpportunityAsync(Id);
         }
-        catch
+        catch (Exception exception)
         {
-            error = "The opportunity could not be loaded.";
+            failure = OpportunityPresentation.DescribeRequestFailure(exception);
         }
         finally
         {
