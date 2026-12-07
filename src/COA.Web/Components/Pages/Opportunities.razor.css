@@ -32,7 +32,6 @@
     margin: var(--coa-space-1) 0 0;
 }
 
-.import-panel,
 .opportunity-card,
 .opportunity-filters,
 .empty-state {
@@ -194,8 +193,64 @@ button:disabled {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .opportunity-card,
+    .opportunity-card {
+        padding: var(--coa-space-2);
+    }
+}
+
+.import-panel {
+    background: var(--coa-surface);
+    border: 1px solid var(--coa-border);
+    box-sizing: border-box;
+    color: var(--coa-text);
+    height: calc(100dvh - var(--import-top, 0px));
+    inset: var(--import-top, 0px) auto auto 0;
+    margin: 0;
+    max-height: none;
+    max-width: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--coa-space-3);
+    position: fixed;
+    width: min(100%, max(50vw, 26rem));
+}
+
+.import-panel::backdrop {
+    background: rgb(0 0 0 / 40%);
+}
+
+.import-panel[open] {
+    animation: import-drawer-enter 200ms ease-out;
+}
+
+.import-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--coa-space-2);
+}
+
+@keyframes import-drawer-enter {
+    from {
+        opacity: 0;
+        transform: translateX(2rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 480px) {
     .import-panel {
         padding: var(--coa-space-2);
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .import-panel[open] {
+        animation: none;
     }
 }
