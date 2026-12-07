@@ -8,22 +8,178 @@
 
 <PageTitle>Search preferences</PageTitle>
 <h1>Search preferences</h1>
-@if (loading) { <p role="status">Loading search preferences…</p> }
-else {
- @if (!string.IsNullOrEmpty(error)) { <p class="coa-form-error" role="alert">@error</p> }
- @if (profiles.Count == 0) { <p>No search profile exists yet.</p> } else { <ul>@foreach(var item in profiles) { <li>@item.Name (@(item.IsActive ? "active — drives matching" : "inactive")) — @string.Join(", ", item.Preferences.TargetRoles) <button @onclick="()=>Edit(item)">Edit</button> <button @onclick="()=>SetActiveAsync(item)">@(item.IsActive?"Deactivate":"Activate")</button></li> }</ul> }
- <EditForm class="coa-form-panel" Model="form" OnValidSubmit="SaveAsync"><DataAnnotationsValidator /><ValidationSummary />
-  <label class="coa-form-field">Name <InputText @bind-Value="form.Name" /></label><label class="coa-form-field">Category <InputText @bind-Value="form.Category" /></label><label class="coa-form-field">Target role <InputText @bind-Value="form.Role" /></label><label class="coa-form-field">Market (ISO country) <InputText @bind-Value="form.Market" /></label><IgbButton Class="coa-lite-button coa-form-submit" DisplayType="ButtonBaseType.Submit">@(editing is null ? "Add search profile" : "Save search profile")</IgbButton>
- </EditForm>
+@if (loading)
+{
+    <p role="status">Loading search preferences…</p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="coa-form-error" role="alert">@error</p>
+    }
+
+    @if (profiles.Count == 0)
+    {
+        <p>No search profile exists yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var item in profiles)
+            {
+                <li>
+                    @item.Name (@(item.IsActive ? "active — drives matching" : "inactive")) — @string.Join(", ", item.Preferences.TargetRoles)
+                    <button type="button" @onclick="() => Edit(item)">Edit</button>
+                    <button type="button" @onclick="() => SetActiveAsync(item)">@(item.IsActive ? "Deactivate" : "Activate")</button>
+                </li>
+            }
+        </ul>
+    }
+
+    <EditForm class="coa-form-panel" Model="form" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label class="coa-form-field">Name <InputText @bind-Value="form.Name" /></label>
+        <label class="coa-form-field">Category <InputText @bind-Value="form.Category" /></label>
+        <fieldset>
+            <legend>Target roles</legend>
+            @for (var index = 0; index < form.Roles.Count; index++)
+            {
+                var role = form.Roles[index];
+                <div @key="role">
+                    <label class="coa-form-field">
+                        Target role @(index + 1)
+                        <InputTextArea @bind-Value="role.Value" rows="1" />
+                    </label>
+                    <button type="button" aria-label="@($"Remove target role {index + 1}")" @onclick="() => { form.Roles.Remove(role); }">Remove</button>
+                </div>
+            }
+            <button type="button" @onclick="() => form.Roles.Add(new RoleField())">Add target role</button>
+        </fieldset>
+        <label class="coa-form-field">Market (ISO country) <InputText @bind-Value="form.Market" /></label>
+        <IgbButton Class="coa-lite-button coa-form-submit" DisplayType="ButtonBaseType.Submit">
+            @(editing is null ? "Add search profile" : "Save search profile")
+        </IgbButton>
+    </EditForm>
 }
 <p><a href="/dashboard">Back to dashboard</a></p>
 @code {
- private IReadOnlyList<SearchProfileDto> profiles=[]; private bool loading=true; private string? error; private Form form=new();
- protected override async Task OnInitializedAsync(){ await LoadAsync(); }
- private async Task LoadAsync(){ try { profiles=await Api.GetSearchProfilesAsync(); } catch { error="Search preferences could not be loaded."; } finally { loading=false; } }
- private Guid? editing; private async Task SaveAsync(){ try { SearchPreferencesDto p; if(editing is Guid id){var current=profiles.Single(x=>x.Id==id);var old=current.Preferences;p=old with { Categories=ReplaceFirst(old.Categories,form.Category),TargetRoles=ReplaceFirst(old.TargetRoles,form.Role),SourceMarkets=ReplaceFirst(old.SourceMarkets,form.Market)};await Api.UpdateSearchProfileAsync(id,new(form.Name,p,current.Version));}else p=new([form.Category],[form.Role],["remote"],[form.Market],null,[],[],[],[],[],[]); if(editing is null)await Api.CreateSearchProfileAsync(new(form.Name,p)); form=new();editing=null;await LoadAsync(); } catch { error="Search preferences could not be saved. Use a two-letter market code."; } }
- private async Task SetActiveAsync(SearchProfileDto item){try{await Api.SetSearchProfileActiveAsync(item,!item.IsActive);await LoadAsync();}catch{error="The search profile activation could not be saved.";}}
- private static IReadOnlyList<string> ReplaceFirst(IReadOnlyList<string> values,string replacement)=>values.Count==0?[replacement]:[replacement,..values.Skip(1)];
- private void Edit(SearchProfileDto item){editing=item.Id;form=new(){Name=item.Name,Category=item.Preferences.Categories.FirstOrDefault()??"",Role=item.Preferences.TargetRoles.FirstOrDefault()??"",Market=item.Preferences.SourceMarkets.FirstOrDefault()??"PT"};}
- private sealed class Form { [System.ComponentModel.DataAnnotations.Required] public string Name {get;set;}=""; [System.ComponentModel.DataAnnotations.Required] public string Category {get;set;}=""; [System.ComponentModel.DataAnnotations.Required] public string Role {get;set;}=""; [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(2,MinimumLength=2)] public string Market {get;set;}="PT"; }
+    private IReadOnlyList<SearchProfileDto> profiles = [];
+    private bool loading = true;
+    private string? error;
+    private Form form = new();
+    private Guid? editing;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            profiles = await Api.GetSearchProfilesAsync();
+        }
+        catch
+        {
+            error = "Search preferences could not be loaded.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        error = null;
+        var roles = form.Roles.Select(role => role.Value.Trim()).ToArray();
+        if (editing is null && roles.Length == 0)
+        {
+            error = "Add at least one target role to create a search profile.";
+            return;
+        }
+
+        if (roles.Any(role => role.Length is 0 or > 200))
+        {
+            error = "Each target role must contain between 1 and 200 characters.";
+            return;
+        }
+
+        try
+        {
+            if (editing is Guid id)
+            {
+                var current = profiles.Single(profile => profile.Id == id);
+                var old = current.Preferences;
+                var preferences = old with
+                {
+                    Categories = ReplaceFirst(old.Categories, form.Category),
+                    TargetRoles = roles,
+                    SourceMarkets = ReplaceFirst(old.SourceMarkets, form.Market)
+                };
+                await Api.UpdateSearchProfileAsync(id, new(form.Name, preferences, current.Version));
+            }
+            else
+            {
+                var preferences = new SearchPreferencesDto([form.Category], roles, ["remote"], [form.Market], null, [], [], [], [], [], []);
+                await Api.CreateSearchProfileAsync(new(form.Name, preferences));
+            }
+
+            form = new();
+            editing = null;
+            await LoadAsync();
+        }
+        catch
+        {
+            error = "Search preferences could not be saved. Use a two-letter market code.";
+        }
+    }
+
+    private async Task SetActiveAsync(SearchProfileDto item)
+    {
+        try
+        {
+            await Api.SetSearchProfileActiveAsync(item, !item.IsActive);
+            await LoadAsync();
+        }
+        catch
+        {
+            error = "The search profile activation could not be saved.";
+        }
+    }
+
+    private static IReadOnlyList<string> ReplaceFirst(IReadOnlyList<string> values, string replacement) =>
+        values.Count == 0 ? [replacement] : [replacement, .. values.Skip(1)];
+
+    private void Edit(SearchProfileDto item)
+    {
+        error = null;
+        editing = item.Id;
+        form = new()
+        {
+            Name = item.Name,
+            Category = item.Preferences.Categories.FirstOrDefault() ?? "",
+            Roles = item.Preferences.TargetRoles.Select(role => new RoleField { Value = role }).ToList(),
+            Market = item.Preferences.SourceMarkets.FirstOrDefault() ?? "PT"
+        };
+    }
+
+    private sealed class Form
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Name { get; set; } = "";
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Category { get; set; } = "";
+
+        public List<RoleField> Roles { get; init; } = [new RoleField()];
+
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(2, MinimumLength = 2)]
+        public string Market { get; set; } = "PT";
+    }
+
+    private sealed class RoleField
+    {
+        public string Value { get; set; } = "";
+    }
 }
