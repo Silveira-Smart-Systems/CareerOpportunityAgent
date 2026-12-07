@@ -5,18 +5,26 @@
 @using IgniteUI.Blazor.Controls
 @using System.ComponentModel.DataAnnotations
 @using COA.Web.Api
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
 @inject CoaApiClient CoaApiClient
+@inject IJSRuntime JS
 
 <PageTitle>Opportunities</PageTitle>
 
 <main class="opportunities-page">
-    <header class="page-header">
+    <header class="page-header" @ref="pageHeader">
         <div>
             <h1>Explore opportunities</h1>
             <p>Import an opportunity and review its evidence-backed match.</p>
         </div>
-        <a class="coa-primary-action" href="#import-heading">Import opportunity</a>
+        <button class="coa-primary-action" type="button" aria-haspopup="dialog" aria-controls="opportunity-import" @ref="importTrigger" @onclick="OpenImportAsync">Import opportunity</button>
     </header>
+
+    @if (successMessage is not null)
+    {
+        <p class="status-message success" role="status">@successMessage</p>
+    }
 
     <section aria-labelledby="imported-heading">
         <div class="section-heading">
@@ -119,7 +127,7 @@
             }
         }
     </section>
-    <section class="import-panel" aria-labelledby="import-heading">
+    <dialog id="opportunity-import" class="import-panel" aria-labelledby="import-heading" @ref="importDialog">
         <h2 id="import-heading">Import opportunity</h2>
         <EditForm Model="form" OnValidSubmit="ImportAsync">
             <DataAnnotationsValidator />
@@ -128,7 +136,7 @@
             <div class="form-grid">
                 <div class="form-field form-field-wide">
                     <label for="opportunity-url">Original URL</label>
-                    <InputText id="opportunity-url" @bind-Value="form.Url" type="url" autocomplete="url" />
+                    <InputText id="opportunity-url" @bind-Value="form.Url" type="url" autocomplete="url" autofocus />
                     <ValidationMessage For="@(() => form.Url)" />
                 </div>
                 <div class="form-field form-field-wide">
@@ -143,15 +151,13 @@
                 </div>
             </div>
 
-            <IgbButton Class="coa-lite-button coa-form-submit" DisplayType="ButtonBaseType.Submit" Disabled="@isImporting">
-                @(isImporting ? "Importing…" : "Import opportunity")
-            </IgbButton>
+            <div class="import-actions">
+                <IgbButton Class="coa-lite-button coa-form-submit" DisplayType="ButtonBaseType.Submit" Disabled="@isImporting">
+                    @(isImporting ? "Importing…" : "Import opportunity")
+                </IgbButton>
+                <button type="button" data-import-cancel @onclick="CloseImportAsync" disabled="@isImporting">Cancel</button>
+            </div>
         </EditForm>
-
-        @if (successMessage is not null)
-        {
-            <p class="status-message success" role="status">@successMessage</p>
-        }
 
         @if (importFailure is not null)
         {
@@ -164,10 +170,14 @@
                 }
             </div>
         }
-    </section>
+    </dialog>
 </main>
 
 @code {
+    private ElementReference pageHeader;
+    private ElementReference importTrigger;
+    private ElementReference importDialog;
+    private IJSObjectReference? importModule;
     private OpportunityForm form = new();
     private IReadOnlyList<ScoredOpportunity> opportunities = [];
     private string search = string.Empty;
@@ -186,8 +196,42 @@
 
     protected override Task OnInitializedAsync() => LoadOpportunitiesAsync();
 
+    private async Task OpenImportAsync()
+    {
+        importModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./opportunity-import.js");
+        await importModule.InvokeVoidAsync("open", importDialog, pageHeader, importTrigger);
+    }
+
+    private async Task CloseImportAsync()
+    {
+        if (importModule is not null)
+        {
+            await importModule.InvokeVoidAsync("close", importDialog);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (importModule is not null)
+        {
+            try
+            {
+                await importModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The interactive server circuit has already closed.
+            }
+        }
+    }
+
     private async Task ImportAsync()
     {
+        if (isImporting)
+        {
+            return;
+        }
+
         isImporting = true;
         importFailure = null;
         successMessage = null;
@@ -198,7 +242,6 @@
                 new OpportunityImportRequest(form.Url, form.Title, form.Description));
             form = new OpportunityForm();
             successMessage = "Opportunity imported successfully.";
-            await LoadOpportunitiesAsync();
         }
         catch (Exception exception)
         {
@@ -207,6 +250,12 @@
         finally
         {
             isImporting = false;
+        }
+
+        if (successMessage is not null)
+        {
+            await CloseImportAsync();
+            await LoadOpportunitiesAsync();
         }
     }
 
